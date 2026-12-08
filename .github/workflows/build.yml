@@ -1,0 +1,51 @@
+
+name: Build MY CRYPTO BOT APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            git zip unzip openjdk-17-jdk \
+            python3-pip build-essential \
+            libffi-dev libssl-dev \
+            autoconf automake libtool \
+            pkg-config zlib1g-dev
+
+      - name: Extract project ZIP
+        run: |
+          unzip -o my_crypto_bot_android_project.zip -d project
+          find project -name buildozer.spec
+
+      - name: Build APK
+        run: |
+          cd project
+          SPEC=$(find . -name buildozer.spec | head -1)
+          cd "$(dirname "$SPEC")"
+          pip install --user buildozer cython
+          export PATH="$HOME/.local/bin:$PATH"
+          buildozer android debug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MY-CRYPTO-BOT-APK
+          path: project/**/*.apk
